@@ -121,15 +121,6 @@
       const state = { current: '0', storedValue: null, operator: null, expression: '', waitingForOperand: false, justComputed: false, error: false, history: [], angleMode: 'DEG' };
       const operatorLabels = { '+': '+', '−': '−', '×': '×', '÷': '÷' };
 
-      function shuffleKeypad() {
-        const buttons = [...keypad.querySelectorAll('button')];
-        for (let index = buttons.length - 1; index > 0; index -= 1) {
-          const randomIndex = Math.floor(Math.random() * (index + 1));
-          [buttons[index], buttons[randomIndex]] = [buttons[randomIndex], buttons[index]];
-        }
-        buttons.forEach((button) => keypad.append(button));
-      }
-
       function formatNumber(value) { if (!Number.isFinite(value)) return 'Error'; const rounded = Math.round((value + Number.EPSILON) * 1e12) / 1e12; return String(rounded === 0 ? 0 : rounded); }
       function updateDisplay() { expressionElement.textContent = state.expression; resultElement.textContent = state.current; resultElement.classList.toggle('is-error', state.error); resultElement.classList.toggle('is-long', state.current.length > 12 && !state.error); }
       function resetAfterError() { if (!state.error) return false; clearAll(); return true; }
@@ -148,12 +139,11 @@
       function insertConstant(value, label) { if (resetAfterError() || state.justComputed) { state.current = '0'; state.expression = ''; state.justComputed = false; } state.current = formatNumber(value); state.expression = label; updateDisplay(); }
       function renderHistory() { historyList.replaceChildren(); if (!state.history.length) { const empty = document.createElement('p'); empty.className = 'history-empty'; empty.textContent = 'Your completed calculations will appear here.'; historyList.append(empty); return; } state.history.forEach((item) => { const historyButton = document.createElement('button'); historyButton.className = 'history-item'; historyButton.type = 'button'; const expression = document.createElement('span'); expression.className = 'history-expression'; expression.textContent = item.expression; const result = document.createElement('span'); result.className = 'history-result'; result.textContent = item.result; historyButton.append(expression, result); historyButton.addEventListener('click', () => { state.current = item.result; state.expression = item.expression; state.storedValue = null; state.operator = null; state.waitingForOperand = false; state.justComputed = true; updateDisplay(); }); historyList.append(historyButton); }); }
       function handleAction(action) { if (action === 'clear') clearAll(); else if (action === 'backspace') backspace(); else if (action === 'decimal') enterDecimal(); else if (action === 'equals') completeCalculation(); else if (action === 'sign') toggleSign(); else if (action === 'percent') percentage(); else if (action === 'constant-pi') insertConstant(Math.PI, 'π'); else if (action === 'constant-e') insertConstant(Math.E, 'e'); else applyUnary(action); }
-      keypad.addEventListener('click', (event) => { const button = event.target.closest('button'); if (!button || button.dataset.hidden) return; if (button.dataset.number) enterNumber(button.dataset.number); else if (button.dataset.operator) setOperator(button.dataset.operator); else if (button.dataset.action) handleAction(button.dataset.action); });
+      keypad.addEventListener('click', (event) => { const button = event.target.closest('button'); if (!button) return; if (button.dataset.number) enterNumber(button.dataset.number); else if (button.dataset.operator) setOperator(button.dataset.operator); else if (button.dataset.action) handleAction(button.dataset.action); });
       document.addEventListener('keydown', (event) => { const keyMap = { '*': '×', '/': '÷', '-': '−', '+': '+' }; if (/^\d$/.test(event.key)) enterNumber(event.key); else if (event.key === '.' || event.key === ',') enterDecimal(); else if (keyMap[event.key]) setOperator(keyMap[event.key]); else if (event.key === '%') percentage(); else if (event.key === 'Enter' || event.key === '=') completeCalculation(); else if (event.key === 'Backspace') backspace(); else if (event.key === 'Escape') clearAll(); else return; event.preventDefault(); });
       modeToggle.addEventListener('click', () => { state.angleMode = state.angleMode === 'DEG' ? 'RAD' : 'DEG'; modeToggle.textContent = state.angleMode; });
       historyToggle.addEventListener('click', () => { const isOpen = historyPanel.classList.toggle('is-open'); historyToggle.setAttribute('aria-expanded', String(isOpen)); historyPanel.setAttribute('aria-hidden', String(!isOpen)); historyToggle.setAttribute('aria-label', isOpen ? 'Hide calculation history' : 'Show calculation history'); });
       clearHistoryButton.addEventListener('click', () => { state.history = []; renderHistory(); });
-      shuffleKeypad();
       renderHistory(); updateDisplay();
     })();
   </script>
